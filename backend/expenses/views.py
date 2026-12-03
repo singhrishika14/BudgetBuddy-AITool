@@ -1,4 +1,5 @@
 
+
 import logging
 
 from django.conf import settings
@@ -13,9 +14,12 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import Expense, Notification
-from .serializers import ExpenseSerializer, NotificationSerializer
-
+from .models import Expense, Notification, SavingsGoal
+from .serializers import (
+    ExpenseSerializer,
+    NotificationSerializer,
+    SavingsGoalSerializer
+)
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +96,6 @@ def create_transaction_notification(user, title, message):
             message=message
         )
 
-        # Email attempt (does not prevent in-app notification)
         send_notification_email(notification)
 
         logger.info("Transaction notification created for %s", user.username)
@@ -166,7 +169,6 @@ def expense_detail(request, pk):
 
     if request.method in ['PUT', 'PATCH']:
 
-        old_title = getattr(expense, 'title', 'Expense')
         old_amount = expense.amount
 
         serializer = ExpenseSerializer(
@@ -305,6 +307,78 @@ def notification_read(request, pk):
     return Response(
         NotificationSerializer(item).data
     )
+
+
+# SAVINGS GOAL LIST AND CREATE
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def savings_goal_list(request):
+
+    if request.method == 'GET':
+        goals = SavingsGoal.objects.filter(
+            user=request.user
+        ).order_by('-created_at')
+
+        return Response(
+            SavingsGoalSerializer(goals, many=True).data
+        )
+
+    serializer = SavingsGoalSerializer(data=request.data)
+
+    if serializer.is_valid():
+        serializer.save(user=request.user)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED
+        )
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
+    )
+
+
+# SAVINGS GOAL DETAILS, UPDATE AND DELETE
+@api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def savings_goal_detail(request, pk):
+
+    try:
+        goal = SavingsGoal.objects.get(
+            pk=pk,
+            user=request.user
+        )
+
+    except SavingsGoal.DoesNotExist:
+        return Response(
+            {'error': 'Savings goal not found.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    if request.method == 'GET':
+        return Response(
+            SavingsGoalSerializer(goal).data
+        )
+
+    if request.method in ['PUT', 'PATCH']:
+        serializer = SavingsGoalSerializer(
+            goal,
+            data=request.data,
+            partial=(request.method == 'PATCH')
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    goal.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # EXPENSE ANALYTICS

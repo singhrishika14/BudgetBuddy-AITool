@@ -362,34 +362,74 @@ function App() {
     setMessage('Category budget saved.');
   }
 
-  function saveGoal(event) {
-    event.preventDefault();
+  
 
-    const target = Number(goalForm.target);
-    const saved = Number(goalForm.saved);
+async function saveGoal(event) {
+  event.preventDefault();
 
-    if (
-      !goalForm.name.trim() ||
-      !Number.isFinite(target) ||
-      target <= 0 ||
-      !Number.isFinite(saved) ||
-      saved < 0
-    ) {
-      setMessage('Enter a goal name, a positive target, and a valid saved amount.');
-      return;
-    }
+  const target = Number(goalForm.target);
+  const saved = Number(goalForm.saved);
+  const token = localStorage.getItem('accessToken');
 
-    const updated = {
-      name: goalForm.name.trim(),
-      target,
-      saved,
+  if (
+    !goalForm.name.trim() ||
+    !Number.isFinite(target) ||
+    target <= 0 ||
+    !Number.isFinite(saved) ||
+    saved < 0
+  ) {
+    setMessage('Enter a goal name, a positive target, and a valid saved amount.');
+    return;
+  }
+
+  if (!token) {
+    setMessage('Please log in again.');
+    return;
+  }
+
+  try {
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
     };
 
-    setGoal(updated);
-    localStorage.setItem('bb-savings-goal', JSON.stringify(updated));
+    // Check whether a savings goal already exists
+    const listResponse = await fetch(`${API}savings-goals/`, {
+      headers,
+    });
+
+    const goals = await readResponse(listResponse);
+    const existingGoal = Array.isArray(goals) ? goals[0] : null;
+
+    const url = existingGoal
+      ? `${API}savings-goals/${existingGoal.id}/`
+      : `${API}savings-goals/`;
+
+    const response = await fetch(url, {
+      method: existingGoal ? 'PATCH' : 'POST',
+      headers,
+      body: JSON.stringify({
+        title: goalForm.name.trim(),
+        target_amount: target,
+        current_amount: saved,
+      }),
+    });
+
+    const data = await readResponse(response);
+
+    setGoal({
+      id: data.id,
+      name: data.title,
+      target: Number(data.target_amount),
+      saved: Number(data.current_amount),
+    });
+
     setGoalForm({ name: '', target: '', saved: '' });
-    setMessage('Savings goal saved.');
+    setMessage('Savings goal saved successfully!');
+  } catch (error) {
+    setMessage(error.message || 'Could not save savings goal.');
   }
+}
 
   const visibleExpenses = expenses.filter((expense) => {
     const text =
