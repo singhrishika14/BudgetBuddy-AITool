@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
-const API = 'http://127.0.0.1:8000/api/expenses/';
-const REGISTER = 'http://127.0.0.1:8000/api/register/';
-const LOGIN = 'http://127.0.0.1:8000/api/token/';
+const API = "https://budgetbuddy-backend-nxbb.onrender.com/api/expenses/";
+const REGISTER = "https://budgetbuddy-backend-nxbb.onrender.com/api/register/";
+const LOGIN = "https://budgetbuddy-backend-nxbb.onrender.com/api/token/";
 const CATEGORIES = [
   'Food',
   'Travel',
@@ -595,8 +595,9 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/expenses/notifications/",
-        {
+         `${API}notifications/`,
+          {
+
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1350,7 +1351,7 @@ function ExpenseList({ expenses, onChanged }) {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/expenses/${expense.id}/`,
+        `${API}${expense.id}/`,
         {
           method: "PATCH",
           headers: {
@@ -1387,7 +1388,7 @@ function ExpenseList({ expenses, onChanged }) {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/expenses/${expense.id}/`,
+        `${API}${expense.id}/`,
         {
           method: "DELETE",
           headers: {
